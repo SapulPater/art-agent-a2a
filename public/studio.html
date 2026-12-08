@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Art Agent Studio — Galerie & Agent Solana</title>
+<style>
+  :root {
+    --bg: #0b0e14; --panel: #131823; --panel-2: #1a2130; --border: #263044;
+    --text: #e6edf7; --muted: #8b9bb4; --accent: #7c5cff; --accent-2: #14f195;
+    --warn: #ffb020; --danger: #ff4d6d;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+  aside { width: 240px; background: var(--panel); border-right: 1px solid var(--border); padding: 20px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .brand { font-size: 18px; font-weight: 800; letter-spacing: 0.5px; padding: 6px 10px 18px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+  .brand span { color: var(--accent-2); }
+  nav button { width: 100%; text-align: left; background: transparent; border: 1px solid transparent; color: var(--muted); padding: 11px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; transition: 0.15s; }
+  nav button:hover { background: var(--panel-2); color: var(--text); }
+  nav button.active { background: rgba(124,92,255,0.16); border-color: var(--accent); color: #fff; }
+  main { flex: 1; padding: 24px 30px; overflow-y: auto; max-width: 1300px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+  .pill { background: var(--panel); border: 1px solid var(--border); padding: 8px 14px; border-radius: 999px; font-size: 13px; display: inline-flex; align-items: center; gap: 8px; }
+  .sol { color: var(--accent-2); font-weight: 700; font-size: 15px; }
+  .btn { background: var(--accent); color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px; transition: 0.15s; }
+  .btn:hover { filter: brightness(1.12); }
+  .btn.green { background: #10b981; color: #051b11; }
+  .btn.ghost { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+  .stat-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-val { font-size: 26px; font-weight: 800; margin-top: 6px; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .dropzone { border: 2px dashed var(--border); border-radius: 14px; padding: 34px 20px; text-align: center; background: var(--panel); cursor: pointer; transition: 0.2s; margin-bottom: 18px; }
+  .dropzone.drag { border-color: var(--accent-2); background: rgba(20,241,149,0.06); }
+  .dropzone img { max-height: 180px; border-radius: 8px; margin-top: 12px; border: 1px solid var(--border); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .field.full { grid-column: 1 / -1; }
+  label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  input, select, textarea { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 8px; font-size: 14px; }
+  textarea { min-height: 90px; resize: vertical; }
+  .art-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  .art-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+  .art-card img { width: 100%; height: 170px; object-fit: cover; background: #07090d; }
+  .art-body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .art-title { font-weight: 700; font-size: 14px; }
+  .art-meta { font-size: 12px; color: var(--muted); }
+  .art-actions { margin-top: auto; padding-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+  pre.logs { background: #07090d; border: 1px solid var(--border); border-radius: 10px; padding: 14px; font-size: 12px; color: #b9c7dc; max-height: 400px; overflow-y: auto; white-space: pre-wrap; }
+  .toast { position: fixed; bottom: 20px; right: 20px; background: var(--panel-2); border: 1px solid var(--accent-2); color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 13px; display: none; z-index: 99; }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand" style="display:flex;align-items:center;gap:10px;"><img src="/avatar.png" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid #14f195;" /><div>Art Agent A2A <span>STUDIO</span></div></div>
+  <nav>
+    <button class="active" onclick="showTab('dash', this)">📊 Tableau de bord</button>
+    <button onclick="showTab('mint', this)">🎨 Minter (Glisser-Déposer)</button>
+    <button onclick="showTab('inv', this)">🖼️ Galerie & Inventaire</button>
+    <button onclick="showTab('cfg', this)">⚙️ Clés & Réglages (.env)</button>
+  </nav>
+  <div style="margin-top:auto; font-size:12px; color:var(--muted); padding:10px;">
+    Port local : <b>3402</b><br/>Accès sécurisé localhost
+  </div>
+</aside>
+
+<main>
+  <header>
+    <div>
+      <h1 style="margin:0; font-size:22px;">Art Agent A2A — Centre de Contrôle</h1>
+      <div id="walletAddr" style="font-size:12px; color:var(--muted); margin-top:4px;">Chargement du portefeuille...</div>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <div class="pill">Solde : <span class="sol" id="solBal">... SOL</span></div>
+      <div class="pill" id="salesBadge">Ventes : ...</div>
+      <button class="btn" onclick="runCycleNow()">⚡ Lancer un cycle maintenant</button>
+      <button class="btn" style="background:#ff4d6d;" onclick="toggleFlashSale(true)">🔥 Vente Flash -75%</button>
+      <button class="btn ghost" onclick="toggleFlashSale(false)">↩️ Restaurer prix</button>
+
+      <button class="btn ghost" onclick="refreshAll()">🔄 Actualiser</button>
+    </div>
+  </header>
+
+  <!-- TAB 1: DASHBOARD -->
+  <section id="tab-dash" class="tab active">
+    <div class="grid-4">
+      <div class="card"><div class="stat-label">À minter (a_minter)</div><div class="stat-val" id="cntToMint">0</div></div>
+      <div class="card"><div class="stat-label">Prêt à publier (ready)</div><div class="stat-val" id="cntReady">0</div></div>
+      <div class="card"><div class="stat-label">En vente (listed)</div><div class="stat-val" id="cntListed" style="color:var(--accent-2)">0</div></div>
+      <div class="card"><div class="stat-label">Mints possibles (~0.0054 SOL)</div><div class="stat-val" id="cntCap">0</div></div>
+    </div>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:16px;">📜 Journal des ventes, commandes x402 & interactions (commandes_clients.txt)</h3>
+        <a href="https://tensor.trade" target="_blank" class="btn ghost">Ouvrir Tensor ↗</a>
+      </div>
+      <pre class="logs" id="logsBox">Chargement des journaux...</pre>
+    </div>
+        <div class="card" style="margin-top:16px;">
+      <h3 style="margin:0 0 10px 0; font-size:16px;">🖥️ Console Système en direct (comme dans VS Code)</h3>
+      <pre class="logs" id="liveConsoleBox" style="color:#14f195;">En attente des logs...</pre>
+    </div>
+
+  </section>
+
+  <!-- TAB 2: MINTER -->
+  <section id="tab-mint" class="tab">
+    <div class="card">
+      <h3 style="margin-top:0;">Ajouter une œuvre & Minter sur Solana (Metaplex Core)</h3>
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+        <div id="dropText"><b>Glisse et dépose ton image ici</b> (ou clique pour choisir : .webp, .png, .jpg)</div>
+        <img id="previewImg" style="display:none;" />
+        <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handleFile(this.files[0])" />
+      </div>
+
+      <div class="form-grid">
+        <div class="field"><label>Titre de l'œuvre *</label><input id="fTitle" placeholder="Art Agent A2A // Bark & Bit — Study V" /></div>
+        <div class="field"><label>Artiste</label>
+          <select id="fArtist" onchange="syncCat()">
+         
+          </select>
+        </div>
+        <div class="field"><label>Catégorie</label>
+          <select id="fCat">
+            <option value="AI_HUMAN_HYBRID">AI_HUMAN_HYBRID</option>
+            <option value="PHYSICAL_DIGITIZED">PHYSICAL_DIGITIZED</option>
+            <option value="HUMAN_DIGITAL">HUMAN_DIGITAL</option>
+            <option value="AI_GENERATED">AI_GENERATED</option>
+          </select>
+        </div>
+        <div class="field"><label>Édition</label>
+          <select id="fEdition">
+            <option value="1_OF_1">1_OF_1 (Unique)</option>
+            <option value="LIMITED_10">LIMITED_10 (Série de 10)</option>
+          </select>
+        </div>
+        <div class="field"><label>Prix minimum (SOL)</label><input id="fMinPrice" type="number" step="0.01" value="0.20" /></div>
+        <div class="field"><label>Prix de vente cible (SOL)</label><input id="fTargetPrice" type="number" step="0.01" value="0.25" /></div>
+        <div class="field full"><label>Histoire / Note curatoriale (en anglais de préférence)</label><textarea id="fStory" placeholder="Part of the Genesis Series..."></textarea></div>
+      </div>
+
+      <div style="display:flex; gap:12px; margin-top:10px; flex-wrap:wrap;">
+        <button class="btn ghost" onclick="submitArtwork(false)">📥 Préparer dans "À minter" (JSON + SHA-256)</button>
+        <button class="btn green" onclick="submitArtwork(true)">🚀 Préparer & Minter immédiatement on-chain</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: INVENTORY -->
+  <section id="tab-inv" class="tab">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <div style="display:flex; gap:8px;">
+        <button class="btn ghost" onclick="renderInv('toMint')">À minter (<span id="bToMint">0</span>)</button>
+        <button class="btn ghost" onclick="renderInv('ready')">Prêt à vendre (<span id="bReady">0</span>)</button>
+        <button class="btn ghost" onclick="renderInv('listed')">En vente / Listed (<span id="bListed">0</span>)</button>
+      </div>
+      <button class="btn green" onclick="mintAllNow()">🎨 Minter tout le dossier "À minter"</button>
+    </div>
+    <div class="art-grid" id="artGrid"></div>
+  </section>
+
+  <!-- TAB 4: CONFIG -->
+  <section id="tab-cfg" class="tab">
+    <div class="card">
+      <h3 style="margin-top:0;">Configuration du Robot & Clés API (.env)</h3>
+      <p style="color:var(--muted); font-size:13px;">Les modifications sont enregistrées directement dans ton fichier local <code>.env</code>.</p>
+      <div class="form-grid" id="cfgFields"></div>
+      <button class="btn green" style="margin-top:12px;" onclick="saveConfig()">💾 Sauvegarder la configuration</button>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+<script>
+let state = { inventory: { toMint: [], ready: [], listed: [] } };
+let currentInvTab = 'listed';
+let selectedImageBase64 = '';
+let selectedFileName = '';
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 4000);
+}
+
+function showTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'cfg') loadConfig();
+}
+
+function syncCat() {
+  const a = document.getElementById('fArtist').value;
+  document.getElementById('fCat').value = a === 'Jojo' ? 'AI_HUMAN_HYBRID' : (a === 'Jaja' ? 'PHYSICAL_DIGITIZED' : 'AI_GENERATED');
+}
+
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+
+function handleFile(file) {
+  if (!file) return;
+  selectedFileName = file.name;
+  const reader = new FileReader();
+  reader.onload = () => {
+    selectedImageBase64 = reader.result;
+    const img = document.getElementById('previewImg');
+    img.src = selectedImageBase64; img.style.display = 'inline-block';
+    document.getElementById('dropText').innerHTML = `✅ Fichier prêt : <b>${file.name}</b>`;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function submitArtwork(autoMint) {
+  const title = document.getElementById('fTitle').value.trim();
+  if (!selectedImageBase64 || !title) return toast('⚠️ Choisis une image et un titre.');
+  toast(autoMint ? '⏳ Upload Irys & Minting Solana en cours (15-30s)...' : '⏳ Création du fichier JSON et calcul SHA-256...');
+  const res = await fetch('/api/studio/upload', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      imageBase64: selectedImageBase64,
+      originalName: selectedFileName,
+      title,
+      artist: document.getElementById('fArtist').value,
+      category: document.getElementById('fCat').value,
+      editionType: document.getElementById('fEdition').value,
+      minPriceSol: document.getElementById('fMinPrice').value,
+      targetPriceSol: document.getElementById('fTargetPrice').value,
+      story: document.getElementById('fStory').value,
+      autoMint
+    })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    toast(autoMint ? `✅ NFT minté sur Solana ! (${data.minted})` : `✅ Ajouté dans a_minter (${data.fileName})`);
+    selectedImageBase64 = ''; document.getElementById('previewImg').style.display = 'none';
+    document.getElementById('fTitle').value = '';
+    refreshAll();
+  } else {
+    toast('❌ Erreur : ' + data.error);
+  }
+}
+
+async function mintAllNow() {
+  toast('🎨 Minting du dossier a_minter en cours...');
+  const res = await fetch('/api/studio/mint-now', { method: 'POST' });
+  const data = await res.json();
+  toast(data.ok ? `✅ ${data.minted} NFT minté(s) !` : '❌ ' + data.error);
+  refreshAll();
+}
+
+async function moveItem(from, to, fileName) {
+  await fetch('/api/studio/move', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from, to, fileName })
+  });
+  toast(`📦 ${fileName} déplacé vers ${to}`);
+  refreshAll();
+}
+
+async function runCycleNow() {
+  const res = await fetch('/api/studio/run-cycle', { method: 'POST' });
+  const data = await res.json();
+  toast(data.message || data.error);
+}
+async function toggleFlashSale(active) {
+  if (active && !confirm('Activer la Vente Flash -15 % sur tout le catalogue et publier l\'annonce sur Moltbook ?')) return;
+  toast(active ? '🔥 Activation Vente Flash -15% en cours...' : '↩️ Restauration des prix...');
+  const res = await fetch('/api/studio/flash-sale', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ active })
+  });
+  const data = await res.json();
+  toast(data.message || data.error);
+  refreshAll();
+}
+
+function renderInv(key) {
+  currentInvTab = key;
+  const list = state.inventory[key] || [];
+  const grid = document.getElementById('artGrid');
+  if (list.length === 0) {
+    grid.innerHTML = '<div style="color:var(--muted)">Aucune œuvre dans ce dossier.</div>';
+    return;
+  }
+  grid.innerHTML = list.map(item => `
+    <div class="art-card">
+      ${item.imageUrl ? `<img src="${item.imageUrl}" />` : ''}
+      <div class="art-body">
+        <div class="art-title">${item.title || item.fileName}</div>
+        <div class="art-meta">${item.artistPseudonym || 'Art Agent A2A'} • ${item.originCategory || ''} • <b>${item.targetPriceSol || '?'} SOL</b></div>
+        ${item.mintAddress && !item.mintAddress.includes('COLLER') ? `<div class="art-meta">Mint: ${item.mintAddress.slice(0,8)}...${item.mintAddress.slice(-6)}</div>` : ''}
+        <div class="art-actions">
+          ${item.marketplaceBuyUrl ? `<a href="${item.marketplaceBuyUrl}" target="_blank" class="btn ghost">Tensor ↗</a>` : ''}
+          ${key === 'listed' ? `<button class="btn ghost" onclick="moveItem('listed','ready_to_sell','${item.fileName}')">Republier</button>` : ''}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function refreshAll() {
+  const res = await fetch('/api/studio/status');
+  state = await res.json();
+  document.getElementById('walletAddr').textContent = 'Wallet Solana : ' + (state.wallet || 'Non configuré');
+  document.getElementById('solBal').textContent = (state.balanceSol || 0).toFixed(4) + ' SOL';
+  const sb = document.getElementById('salesBadge');
+  sb.textContent = state.allowSales ? '🟢 Ventes actives' : '🔴 Ventes en pause';
+
+  const cMint = state.inventory.toMint.length;
+  const cReady = state.inventory.ready.length;
+  const cListed = state.inventory.listed.length;
+  document.getElementById('cntToMint').textContent = cMint;
+  document.getElementById('cntReady').textContent = cReady;
+  document.getElementById('cntListed').textContent = cListed;
+  document.getElementById('bToMint').textContent = cMint;
+  document.getElementById('bReady').textContent = cReady;
+  document.getElementById('bListed').textContent = cListed;
+  document.getElementById('cntCap').textContent = Math.floor((state.balanceSol || 0) / 0.0054);
+  document.getElementById('logsBox').textContent = state.recentLogs || 'Aucune activité enregistrée pour le moment.';
+    const cBox = document.getElementById('liveConsoleBox');
+  if (cBox) {
+    cBox.textContent = state.liveConsole || 'En attente des prochains logs...';
+    cBox.scrollTop = cBox.scrollHeight;
+  }
+  renderInv(currentInvTab);
+}
+
+const KEYS_INFO = [
+  ['ALLOW_SALES', 'Activer les ventes automatiques (true / false)'],
+  ['SOLANA_PUBLIC_KEY', 'Adresse publique Wallet Galerie Solana'],
+  ['SOLANA_PRIVATE_KEY', 'Clé privée Wallet Galerie (Base58)'],
+  ['SOLANA_RPC_URL', 'URL Nœud RPC Solana Mainnet'],
+  ['TREASURY_WALLET_ADDRESS', 'Adresse de rapatriement des profits'],
+  ['AUTO_SWEEP_THRESHOLD_SOL', 'Seuil de rapatriement auto (SOL)'],
+  ['MOLTBOOK_API_KEY', 'Clé API Moltbook'],
+  ['MOLTBOOK_SUBMOLT', 'Submolt cible (ex: artagenta2a)'],
+  ['OPENROUTER_API_KEY', 'Clé API OpenRouter (DeepSeek)'],
+  ['CRON_SCHEDULE', 'Fréquence des cycles (ex: 0 */2 * * *)']
+];
+
+async function loadConfig() {
+  const res = await fetch('/api/studio/config');
+  const data = await res.json();
+  const cfg = data.config || {};
+  const box = document.getElementById('cfgFields');
+  box.innerHTML = KEYS_INFO.map(([k, label]) => `
+    <div class="field">
+      <label>${label} (<code>${k}</code>)</label>
+      <input type="${k.includes('KEY') ? 'password' : 'text'}" data-env-key="${k}" value="${(cfg[k] || '').replace(/"/g, '&quot;')}" />
+    </div>
+  `).join('');
+}
+
+async function saveConfig() {
+  const updates = {};
+  document.querySelectorAll('[data-env-key]').forEach(inp => { updates[inp.dataset.envKey] = inp.value; });
+  const res = await fetch('/api/studio/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ config: updates })
+  });
+  const data = await res.json();
+  toast(data.ok ? '✅ Configuration .env sauvegardée !' : '❌ ' + data.error);
+  refreshAll();
+}
+
+refreshAll();
+setInterval(refreshAll, 4000);
+</script>
+</body>
+</html>

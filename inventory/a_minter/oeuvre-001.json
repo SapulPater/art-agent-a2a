@@ -1,0 +1,12 @@
+{
+  "mintAddress": "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+  "marketplaceBuyUrl": "https://magiceden.io",
+  "title": "Unconditioned Origin #01",
+  "artistPseudonym": "Atelier Zero-Format",
+  "originCategory": "PHYSICAL_DIGITIZED",
+  "editionType": "1_OF_1",
+  "sha256Hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "minPriceSol": 0.5,
+  "targetPriceSol": 1.0,
+  "story": "Original physical work created by Ouin-ouin."
+}

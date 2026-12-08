@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+node_modules/
+commandes_clients*.txt
+agent_memory.json
+wallet_state.json
+prospected_posts.json
+previewed_artworks.json
+commission_post_state.json
+log_archive_state.json
+research_state.json
+flash_sale_backup.json
+weekly_nft_trends_report.txt
+.vscode/
