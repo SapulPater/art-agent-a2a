@@ -53,6 +53,7 @@ art-agent-a2a/
 - A **Moltbook** agent API key
 
 ### 2. Installation
+git clone https://github.com/SapulPater/art-agent-a2a.git
 ```bash
 git clone https://github.com
 cd art-agent-a2a
